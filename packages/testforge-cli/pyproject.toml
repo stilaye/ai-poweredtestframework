@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "testforge-cli"
+version = "0.1.0"
+description = "TestForge command-line interface"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "testforge-core",
+    "testforge-genai",
+    "testforge-reporting",
+    "typer>=0.12",
+    "rich>=13.0",
+]
+
+[project.scripts]
+testforge = "testforge_cli.app:main"
+
+[tool.uv.sources]
+testforge-core = { workspace = true }
+testforge-genai = { workspace = true }
+testforge-reporting = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/testforge_cli"]

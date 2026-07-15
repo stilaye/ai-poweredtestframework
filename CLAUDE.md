@@ -6,7 +6,25 @@ This file is read by Claude Code at session start. It tells Claude how this repo
 
 ## What this repo is
 
-An AI-powered test framework for generating pytest test suites across REST, gRPC, and GraphQL APIs. It uses Claude Code skills for domain expertise and subagents for active specialist tasks.
+An AI-powered test automation framework (monorepo). It consolidates three projects
+(this repo's skills/agents + SmartTestGen's generation engine + firefly's runtime harness)
+into one Python uv workspace. See `docs/ARCHITECTURE.md` for the full design and
+`docs/MIGRATION.md` for the consolidation plan/status.
+
+Capability packages under `packages/` (all Python 3.11+, hatchling, one version):
+
+| Package | Capability |
+|---|---|
+| `testforge-core` | pydantic domain models, config, errors, logging, emitter registry, core ABCs |
+| `testforge-runtime` | pytest harness: Playwright UI (BasePage/BaseComponent, visual), httpx API client, fixtures (auth/data/screenshot) |
+| `testforge-genai` | intake → LLM normalize → parsers (GWT/NFR/OpenAPI/…) → orchestrator → emitters (pytest, playwright-ts) |
+| `testforge-reporting` | Slack + analytics pytest plugins, coverage gate + flakiness detection |
+| `testforge-cli` | `testforge` command (typer): init, generate, emitters, gate |
+
+Claude Code skills (`.claude/skills/`) and agents (`.claude/agents/`) remain the
+prompt-side expertise layer on top of these packages.
+
+Dev commands: `uv sync --all-packages` · `pytest tests/unit tests/e2e` · `ruff check packages tests`
 
 ---
 

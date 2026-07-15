@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+dist/
+build/
+
+# Test artifacts
+test-results/
+tests/generated/
+.coverage
+coverage.json
+.coverage-baseline.json
+.pytest_cache/
+tests/__screenshots__/*.actual.png
+
+# Auth & secrets — never commit session state or env files
+.auth/
+auth.json
+.env
+.env.*
+!.env.example
+
+# Tooling
+.mypy_cache/
+.ruff_cache/
+uv.lock
+.DS_Store

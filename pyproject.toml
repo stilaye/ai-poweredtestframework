@@ -1,0 +1,49 @@
+# TestForge monorepo — uv workspace root
+# Not itself an installable package; hosts shared tooling config and the workspace.
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=8.2",
+    "pytest-xdist>=3.6",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "respx>=0.21",          # httpx mocking for framework self-tests
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PT"]  # PT = flake8-pytest-style
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["testforge_core"]     # strict on core; other packages graduate over time
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+# Allows running framework self-tests without installing the packages
+# (CI uses `uv sync --all-packages`; this keeps `pytest` working standalone).
+pythonpath = [
+    "packages/testforge-core/src",
+    "packages/testforge-runtime/src",
+    "packages/testforge-genai/src",
+    "packages/testforge-reporting/src",
+    "packages/testforge-cli/src",
+]
+markers = [
+    "ui: UI/browser tests",
+    "api: API tests",
+    "e2e: cross-layer UI+API flows",
+    "visual: screenshot-comparison tests",
+    "smoke: quick confidence suite",
+    "practitestid(id): PractiTest test-case binding",
+]
+asyncio_mode = "auto"
