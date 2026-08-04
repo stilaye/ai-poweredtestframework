@@ -1,8 +1,38 @@
 # AI-Powered Test Framework
 
-An AI-native test automation framework using **Claude Code skills** for domain expertise and **subagents** for parallel execution — covering the full testing pyramid across REST, gRPC, and GraphQL APIs.
+An AI-native test automation framework covering the full testing pyramid across UI and API (REST, gRPC, GraphQL). It combines a **Python monorepo** (`packages/`) — generation engine, pytest runtime, reporting, CLI — with **Claude Code skills and subagents** (`.claude/`) as the prompt-side expertise layer on top of it.
+
+This repo is the result of consolidating three prior projects (SmartTestGen's AI generation engine, a Playwright/TypeScript UI runtime, and this repo's skills/agents) into one framework. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design and [`docs/MIGRATION.md`](docs/MIGRATION.md) for consolidation status.
 
 Built by [Swapnil Tilaye](https://linkedin.com/in/swapniltilaye) — Sr. SDET | [github.com/stilaye](https://github.com/stilaye)
+
+---
+
+## Quick start
+
+```bash
+uv sync --all-packages          # install all 5 packages + dev deps
+uv run playwright install chromium
+
+uv run pytest tests/unit tests/e2e     # framework self-tests
+uv run testforge generate --input examples/sprint-input.yaml   # generate a sample suite
+```
+
+---
+
+## Framework (`packages/`)
+
+A uv workspace of five capability packages — not split by UI vs API, but by what each does, since fixtures/config/reporting are shared across both.
+
+| Package | Capability |
+|---|---|
+| `testforge-core` | Domain models (pydantic), config, errors, logging, emitter registry, core ABCs (`TestContext`, `Assertions`, `StepBuilder`) |
+| `testforge-runtime` | pytest harness: Playwright UI (`BasePage`/`BaseComponent`, visual regression), httpx API client, fixtures (auth, test data, screenshot-on-failure) |
+| `testforge-genai` | AI generation engine: intake → LLM normalize (GWT) → parsers (GWT/NFR/OpenAPI) → orchestrator → emitters (pytest, playwright-ts) |
+| `testforge-reporting` | Slack + analytics pytest plugins, coverage gate, flakiness detection |
+| `testforge-cli` | `testforge` command (typer): `init`, `generate`, `emitters`, `gate` |
+
+Generated tests are never written into `tests/` — always `tests/generated/`, so hand-written and AI-generated suites never collide.
 
 ---
 
@@ -197,6 +227,30 @@ Stub downstream services    →  integration-mock-builder
 ```
 ai-poweredtestframework/
 │
+├── pyproject.toml                      ← uv workspace root (ruff/mypy/pytest config)
+├── packages/                           ← the framework itself (5 capability packages)
+│   ├── testforge-core/
+│   │   └── src/testforge_core/         ← models, interfaces, config, errors, logging, registry
+│   ├── testforge-runtime/
+│   │   └── src/testforge_runtime/      ← pytest plugin: fixtures, ui/, api/
+│   ├── testforge-genai/
+│   │   └── src/testforge_genai/        ← intake, normalize, parsers/, orchestrator, emitters/
+│   ├── testforge-reporting/
+│   │   └── src/testforge_reporting/    ← slack.py, analytics.py, coverage_gate.py
+│   └── testforge-cli/
+│       └── src/testforge_cli/          ← `testforge` command (typer)
+│
+├── tests/
+│   ├── unit/                           ← framework self-tests
+│   ├── e2e/                            ← generate → run round-trip tests
+│   └── generated/                      ← AI-generated output lands here (gitignored)
+│
+├── examples/
+│   ├── sprint-input.yaml               ← sample input for `testforge generate`
+│   └── firefly-demo/                   ← reference UI+API test (conftest + example)
+│
+├── specs/                              ← drop OpenAPI/.proto/.graphql specs here
+│
 ├── .claude/
 │   ├── agents/                         ← Subagents (isolated workers)
 │   │   ├── framework-architect.md
@@ -237,13 +291,23 @@ ai-poweredtestframework/
 │   └── e2e-flow-builder.md
 │
 ├── docs/
-├── examples/
+│   ├── ARCHITECTURE.md                 ← consolidation design + decisions
+│   └── MIGRATION.md                    ← step-by-step consolidation plan
 └── README.md
 ```
 
 ---
 
 ## Requirements
+
+**Framework (`packages/`):** managed by [uv](https://docs.astral.sh/uv/) — see `pyproject.toml` in each package. Install everything with:
+
+```bash
+uv sync --all-packages
+uv run playwright install chromium
+```
+
+**Skills as standalone prompt templates** (no framework install needed — see [above](#skills-as-prompt-templates-skills)):
 
 ```bash
 pip install pytest requests httpx grpcio grpcio-tools gql \
@@ -257,7 +321,7 @@ pip install pytest requests httpx grpcio grpcio-tools gql \
 
 **Swapnil Tilaye** — Senior QA/SDET | 12+ years | San Jose, CA
 
-Key projects: DeCAF (Python BLE framework) · BLINK (ESP32 benchmarking) · KIRO (MCP agentic workspace) · SmartTestGen (AI test generation)
+Key projects: DeCAF (Python BLE framework) · BLINK (ESP32 benchmarking) · KIRO (MCP agentic workspace) · this framework's `testforge-genai` package (formerly the standalone SmartTestGen project)
 
 - GitHub: [github.com/stilaye](https://github.com/stilaye)
 - LinkedIn: [linkedin.com/in/swapniltilaye](https://linkedin.com/in/swapniltilaye)
