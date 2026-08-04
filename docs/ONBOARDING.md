@@ -150,11 +150,17 @@ for exactly one path:
 - **GWT scenarios only, no design/DOM source** → generates tests with `TODO-` placeholder
   selectors. Useful for capturing intent early; requires manual selector fill-in before the
   tests are runnable.
-- **Figma URL or live website URL** → intended to generate real selectors automatically, but
-  the parsers behind both paths are **not implemented yet** (gap G2). Until then, write page
-  objects by hand following the pattern in `testforge_runtime.ui.BasePage` /
-  `examples/firefly-demo/test_project_lifecycle.py`, and use `testforge generate` for the
-  test bodies only.
+- **Figma URL or live website URL** → intended to generate real selectors automatically
+  through `testforge generate`, but the parsers behind both paths are **not implemented yet**
+  (gap G2). Until then, write page objects by hand following the pattern in
+  `testforge_runtime.ui.BasePage` / `examples/firefly-demo/test_project_lifecycle.py`, and
+  use `testforge generate` for the test bodies only.
+- **Manual mitigation via Claude Code**: the `playwright-cli` + `playwright-pytest-builder`
+  skills (`.claude/skills/`) close this gap at the prompt layer — `playwright-cli` navigates
+  the live URL and snapshots its accessibility tree, `playwright-pytest-builder` turns that
+  into real `BasePage` selectors using the same Modern Locator Hierarchy the deterministic
+  emitter follows. This is a skill-session workaround, not a fix to `orchestrator
+  ._resolve_ui_context` — it doesn't make `testforge generate` itself parser-aware.
 
 ### 3.4 Generate and review
 
@@ -216,7 +222,7 @@ none should be assumed to work.
 | # | Gap | Where | Impact |
 |---|---|---|---|
 | **G1** | Two independent generation paths (`testforge generate` deterministic emitter vs. Claude Code skills, which are pure LLM freeform) produce output in different styles with no shared source of truth. Skills don't call into `testforge-genai` at all. | `.claude/skills/*.md` vs `packages/testforge-genai` | Two services onboarded via different paths may look inconsistent. Pick one path per team and document it, or converge the skills to call the CLI. |
-| **G2** | Figma and live-DOM-crawler parsers are unimplemented — `orchestrator._resolve_ui_context` returns an empty `UIContext` with just a `source` tag, no real screens/components. | `testforge_genai/orchestrator.py` (`_resolve_ui_context`) | UI test generation never gets real selectors automatically; every UI onboarding needs manual page objects today. This is the single biggest gap for UI-heavy services. |
+| **G2** | Figma and live-DOM-crawler parsers are unimplemented — `orchestrator._resolve_ui_context` returns an empty `UIContext` with just a `source` tag, no real screens/components. **Partially mitigated**: `playwright-cli` + `playwright-pytest-builder` skills give a manual, skill-session path to real selectors (see §3.3) — but `testforge generate` itself still can't discover them. | `testforge_genai/orchestrator.py` (`_resolve_ui_context`) | Deterministic CLI generation never gets real selectors automatically; UI onboarding via `testforge generate` alone still needs manual page objects. Skill-based onboarding (Claude Code) is no longer blocked, only the CLI path is. |
 | **G3** | The `--update-snapshots` pytest flag is registered but never read — `visual.compare_screenshot` only respects an explicit `update_baseline=True` argument. | `testforge_runtime/plugin.py` vs `testforge_runtime/ui/visual.py` | First-run baseline creation via the documented CLI flag doesn't work as written; needs one line wiring `request.config.getoption` into the fixture. |
 | **G4** | Ticket intake (Jira/GitHub/Notion, REST and MCP variants) is unported — `testforge_genai/intake/` contains only an empty `__init__.py`. `normalize.py` exists and works, but nothing feeds it real tickets. | `testforge_genai/intake/` | "Generate tests from this Jira ticket" isn't possible yet; GWT scenarios must be hand-authored or pasted. |
 | **G5** | No gRPC or GraphQL runtime clients exist despite `grpcio`/`gql` being declared as dependencies, and despite skills (`grpc-pytest-builder`, `graphql-pytest-builder`) describing this capability. | `testforge_runtime/api/` (only `client.py`, httpx-based) | gRPC/GraphQL services can only be onboarded via the skill path (freeform LLM output), not the deterministic CLI path. |

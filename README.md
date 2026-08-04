@@ -111,6 +111,8 @@ Domain expertise Claude loads automatically when relevant. Each skill is a direc
 | `api-security-builder` | Any spec | Security | OWASP API Top 10, REST + gRPC + GraphQL |
 | `integration-mock-builder` | Any spec | Mocking | WireMock + vcrpy + pytest-httpserver |
 | `e2e-flow-builder` | Multi-spec + user flow | E2E | Chained pytest with FlowState + cleanup |
+| `playwright-pytest-builder` | Live URL, Figma URL, or GWT | UI Functional | pytest + `playwright.sync_api`, `BasePage`-based page objects |
+| `playwright-cli` | Live URL | n/a (browsing tool) | Navigates real pages so `playwright-pytest-builder` can use real selectors instead of `TODO-` placeholders — see `docs/ONBOARDING.md` gap G2 |
 
 ### How skills are triggered in Claude Code
 
@@ -122,6 +124,7 @@ claude  # open Claude Code in this repo — skills auto-load
 "Write OWASP security tests for the payment API"
 "Create e2e tests for login → checkout → payment flow"
 "Write load tests for the checkout journey"
+"Test the login page at https://staging.example.com/login"
 ```
 
 ---
@@ -154,7 +157,13 @@ tests = generate_tests(Path("proto/payment.proto").read_text(), "grpc-pytest-bui
 
 # GraphQL
 tests = generate_tests(Path("schema.graphql").read_text(), "graphql-pytest-builder")
+
+# UI (no live-browsing tool available via the API — best for GWT-only, placeholder-selector output)
+tests = generate_tests(gwt_scenarios_text, "playwright-pytest-builder")
 ```
+
+`playwright-cli` isn't included here — it drives a real browser via the Bash tool, which only
+makes sense inside a Claude Code session, not as a Claude API system prompt.
 
 ### CI/CD (GitHub Actions)
 
@@ -192,6 +201,7 @@ jobs:
 .yaml / .json  (OpenAPI)  →  openapi-pytest-builder
 .proto         (gRPC)     →  grpc-pytest-builder
 .graphql / SDL (GraphQL)  →  graphql-pytest-builder
+Live URL / website flow   →  playwright-pytest-builder (+ playwright-cli for real selectors)
 
 Multi-service user journey  →  e2e-flow-builder
 Contract validation         →  contract-test-builder
@@ -216,7 +226,9 @@ Stub downstream services    →  integration-mock-builder
          ├──────────────────────────┤
          │  Performance Testing     │  ← perf-test-builder
          ├──────────────────────────┤
-         │   Functional Testing     │  ← openapi / grpc / graphql builders
+         │   UI Functional Testing  │  ← playwright-pytest-builder (+ playwright-cli)
+         ├──────────────────────────┤
+         │  API Functional Testing  │  ← openapi / grpc / graphql builders
          └──────────────────────────┘
 ```
 
@@ -273,8 +285,13 @@ ai-poweredtestframework/
 │   │   │   └── SKILL.md
 │   │   ├── integration-mock-builder/
 │   │   │   └── SKILL.md
-│   │   └── e2e-flow-builder/
-│   │       └── SKILL.md
+│   │   ├── e2e-flow-builder/
+│   │   │   └── SKILL.md
+│   │   ├── playwright-pytest-builder/    ← UI tests: pytest + playwright.sync_api
+│   │   │   └── SKILL.md
+│   │   └── playwright-cli/               ← Live browser navigation (feeds real
+│   │       ├── SKILL.md                    selectors to playwright-pytest-builder)
+│   │       └── references/
 │   │
 │   ├── commands/                       ← Slash commands (e.g. /generate-tests)
 │   ├── rules/                          ← Scoped rules by file path or context
@@ -288,7 +305,10 @@ ai-poweredtestframework/
 │   ├── perf-test-builder.md
 │   ├── api-security-builder.md
 │   ├── integration-mock-builder.md
-│   └── e2e-flow-builder.md
+│   ├── e2e-flow-builder.md
+│   └── playwright-pytest-builder.md    ← playwright-cli has no flat mirror here
+│                                          (drives a real browser via Bash — Claude
+│                                          Code sessions only, not the Claude API)
 │
 ├── docs/
 │   ├── ARCHITECTURE.md                 ← consolidation design + decisions
