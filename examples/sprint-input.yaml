@@ -1,0 +1,48 @@
+# Example sprint input for `testforge generate --input examples/sprint-input.yaml`
+# (Replaces the hard-coded demo sprint from SmartTestGen's index.ts.)
+
+sprint_name: "Sprint-12 — Device Cloud Connectivity"
+
+gwt_scenarios:
+  - feature: Device Cloud Registration
+    scenarios:
+      - title: Device registers with cloud on first boot
+        given:
+          - device is powered on for the first time
+          - device has Wi-Fi credentials
+        when:
+          - device connects to Wi-Fi
+          - device sends registration request to cloud
+        then:
+          - device receives unique device ID
+          - device status shows Online in mobile app
+      - title: Device fails registration without valid certificate
+        given:
+          - device does not have a valid X.509 certificate
+        when:
+          - device attempts to connect to cloud
+        then:
+          - connection is rejected with 401
+          - error message is visible
+
+# Uncomment to also generate API tests from a spec in specs/:
+# openapi_spec: specs/device-cloud.yaml
+
+nfr_requirements:
+  - id: NFR-PERF-001
+    category: performance
+    description: Registration endpoint responds quickly under load
+    metric: response time
+    threshold: "<= 500ms"
+    condition: 100 concurrent devices
+
+security_requirements:
+  - id: SEC-AUTH-001
+    standard: OWASP-ASVS
+    category: authentication
+    description: API rejects invalid device certificates
+    shall_statement: The API SHALL reject requests without a valid client certificate
+    test_approach: Send registration request with expired certificate, expect 401
+    severity: critical
+
+output_dir: tests/generated

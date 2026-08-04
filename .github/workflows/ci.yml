@@ -1,0 +1,41 @@
+# Consolidated CI — merges SmartTestGen's on_pr + nightly (x3 flakiness matrix)
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, consolidation]
+  schedule:
+    - cron: "0 2 * * *" # nightly 2am UTC (flakiness matrix)
+  workflow_dispatch:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - run: uv sync --all-packages
+      - run: uv run ruff check packages tests
+      - run: uv run mypy
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Nightly: 3 runs for flakiness detection (CoverageGate.detect_flakiness).
+        # PRs effectively run once.
+        run_number: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule' || matrix.run_number == 1
+      - uses: astral-sh/setup-uv@v4
+        if: github.event_name == 'schedule' || matrix.run_number == 1
+      - name: Install
+        if: github.event_name == 'schedule' || matrix.run_number == 1
+        run: |
+          uv sync --all-packages
+          uv run playwright install chromium --with-deps
+      - name: Unit + round-trip tests
+        if: github.event_name == 'schedule' || matrix.run_number == 1
+        run: uv run pytest tests/unit tests/e2e -ra

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "testforge-genai"
+version = "0.1.0"
+description = "TestForge AI generation engine: intake, normalization (LLM), parsers, orchestrator, emitters"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "testforge-core",
+    "anthropic>=0.34",
+    "pyyaml>=6.0",            # sprint-input files
+    "mcp>=1.0",               # MCP intake variants (Jira/GitHub/Notion)
+    "httpx>=0.27",            # REST intake variants + Figma API
+    "prance>=23.6",           # OpenAPI resolution (swagger-parser replacement)
+    "openapi-spec-validator>=0.7",
+    "jinja2>=3.1",            # emitter templates
+    "playwright>=1.45",       # PageCrawler (live-DOM selector discovery)
+]
+
+[project.entry-points."testforge.emitters"]
+pytest = "testforge_genai.emitters.pytest_emitter:PytestEmitter"
+playwright-ts = "testforge_genai.emitters.playwright_ts_emitter:PlaywrightTSEmitter"
+
+[tool.uv.sources]
+testforge-core = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/testforge_genai"]
